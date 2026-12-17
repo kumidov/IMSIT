@@ -6,7 +6,7 @@ const time=z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/)
 const date=z.string().regex(/^20\d\d-\d\d-\d\d$/).refine(v=>Number.isFinite(Date.parse(v)) && new Date(v).toISOString().slice(0,10)===v)
 const id=field(80)
 export const command=z.discriminatedUnion("action",[
- z.object({action:z.literal("lesson"),id:id.optional(),groupId:id,day:date,start:time,end:time,kind:z.enum(kinds),subject:field(120),teacher:field(100),room:field(60),note:z.string().trim().max(600),repeats:z.number().int().min(1).max(24).optional()}),
+ z.object({action:z.literal("lesson"),id:id.optional(),groupId:id,day:date,start:time,end:time,kind:z.enum(kinds),subject:field(120),teacher:z.string().trim().max(100),room:field(60),note:z.string().trim().max(600),repeats:z.number().int().min(1).max(24).optional()}),
  z.object({action:z.literal("deleteLesson"),id}),
  z.object({action:z.literal("group"),id:id.optional(),name:field(30),course:z.string().trim().max(100)}),
  z.object({action:z.literal("deleteGroup"),id}),
@@ -20,7 +20,7 @@ const roomKey=(s:string)=>norm(s).replace(/^(аудитория|ауд|каби�
 function conflict(all:Lesson[],item:Lesson){
  for (const l of all){
   if(l.id===item.id||l.day!==item.day||l.end<=item.start||l.start>=item.end)continue
-  const reason=l.groupId===item.groupId?"У группы уже есть занятие":norm(l.teacher)===norm(item.teacher)?"Преподаватель занят":roomKey(l.room)===roomKey(item.room)&&!['онлайн','дистанционно'].includes(roomKey(item.room))?"Аудитория занята":""
+  const reason=l.groupId===item.groupId?"У группы уже есть занятие":norm(item.teacher)&&norm(l.teacher)===norm(item.teacher)?"Преподаватель занят":roomKey(l.room)===roomKey(item.room)&&!['онлайн','дистанционно'].includes(roomKey(item.room))?"Аудитория занята":""
   if(reason)throw new InputError(reason+' '+pretty(l.day)+', '+l.start+'–'+l.end+' («'+l.subject+'»). Выберите другое время.'+(l.sample?' Можно убрать демозанятия в панели администратора.':''))
  }
 }

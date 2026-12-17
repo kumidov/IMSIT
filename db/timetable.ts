@@ -1,16 +1,12 @@
-import {roleFor} from "../lib/access"
-import {env} from "cloudflare:workers"
 import {desc,asc,eq,inArray} from "drizzle-orm"
-import {getChatGPTUser} from "../app/chatgpt-auth"
+import {adminPermission} from "../app/admin-auth"
 import {getDb} from "./index"
 import {lessons,groups,changes} from "./schema"
 import {example} from "../lib/sample"
 import {moscowNow,type Board,type Access} from "../lib/schedule"
 
 export async function permission():Promise<Access>{
- const user=await getChatGPTUser()
- const owner=env.SCHEDULE_OWNER||process.env.SCHEDULE_OWNER
- return roleFor(user,owner)
+ return adminPermission()
 }
 
 export async function readBoard():Promise<Board>{

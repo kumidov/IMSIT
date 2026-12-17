@@ -119,6 +119,27 @@ export default function Dashboard({initial,initialAccess,initialNow}:{initial:Bo
   }catch{setError('Нет связи с сервером. Проверьте подключение и повторите попытку.')}
   finally{setBusy(false)}
  }
+ async function signIn(username:string,password:string){
+  if(busy)return
+  setBusy(true);setError('')
+  try{
+   const r=await fetch('/api/admin',{method:'POST',headers:{'Content-Type':'application/json','X-Imsit-Auth':'1'},body:JSON.stringify({username,password})})
+   const data=await r.json() as {access?:Access,error?:string}
+   if(!r.ok||data.access!=='owner'){setError(data.error||'Не удалось войти');return}
+   setAccess('owner');navigate('admin')
+  }catch{setError('Не удалось подключиться к серверу.')}
+  finally{setBusy(false)}
+ }
+ async function signOut(){
+  if(busy)return
+  setBusy(true)
+  try{
+   const r=await fetch('/api/admin',{method:'POST',headers:{'Content-Type':'application/json','X-Imsit-Auth':'1'},body:JSON.stringify({action:'logout'})})
+   if(!r.ok)throw new Error('logout')
+   setAccess('guest');navigate('home')
+  }catch{setToast('Не удалось выйти. Попробуйте ещё раз.')}
+  finally{setBusy(false)}
+ }
  const actions={save,show,busy}
  const eventDetails=(l:Lesson)=>show(admin?{type:'form',item:l,day:l.day}:{type:'info',item:l})
  function chooseVisible(d:string){
@@ -131,7 +152,7 @@ export default function Dashboard({initial,initialAccess,initialNow}:{initial:Bo
  const isDir=section==='teacher'||section==='groupId'||section==='room'
  const dirScope=isDir?section as Scope:'groupId'
  const entries=dirScope==='groupId'?board.groups.map(g=>({id:g.id,title:g.name,desc:g.course})):
-  Array.from(new Set(board.lessons.map(l=>l[dirScope]))).sort((a,b)=>a.localeCompare(b,'ru',{numeric:true})).map(v=>({id:v,title:dirScope==='teacher'?v:rooms(v),desc:[...new Set(board.lessons.filter(l=>l[dirScope]===v).map(l=>dirScope==='teacher'?l.subject:board.groups.find(g=>g.id===l.groupId)?.name))].join(' · ')}))
+  Array.from(new Set(board.lessons.map(l=>l[dirScope]).filter(Boolean))).sort((a,b)=>a.localeCompare(b,'ru',{numeric:true})).map(v=>({id:v,title:dirScope==='teacher'?v:rooms(v),desc:[...new Set(board.lessons.filter(l=>l[dirScope]===v).map(l=>dirScope==='teacher'?l.subject:board.groups.find(g=>g.id===l.groupId)?.name))].join(' · ')}))
  const found=entries.filter(a=>searchIn(a.title+' '+a.desc,query))
  const title=admin?'Управление расписанием':section==='home'?'Расписание занятий':links.find(l=>l.key===section)?.label
  const headerDay=day===today?'Занятия на сегодня':day===plus(today,1)?'Занятия на завтра':'Занятия '+pretty(day)
@@ -149,7 +170,7 @@ export default function Dashboard({initial,initialAccess,initialNow}:{initial:Bo
    <a className="external" target="_blank" rel="noopener noreferrer" href="https://rasp.imsit.ru/"><Globe/>Сайт академии</a>
    <button className="theme" role="switch" aria-checked={dark} onClick={()=>{store('dark',dark?'off':'on');setDark(!dark)}}><Moon/>Тёмная тема<span className="toggle"><i/></span></button>
    <div className="sideDivider"/>
-   <button className={'adminbtn'+(admin?' active':'')} onClick={()=>{if(admin)navigate('home');else show({type:'login'})}}>{admin?<LogOut/>:<ShieldCheck/>}{admin?'Выйти из панели':'Администратор'}</button>
+   <button className={'adminbtn'+(admin?' active':'')} onClick={()=>{if(admin)void signOut();else if(access==='owner')navigate('admin');else show({type:'login'})}}>{admin?<LogOut/>:<ShieldCheck/>}{admin?'Выйти из панели':'Администратор'}</button>
   </div>
  </aside>
  <main>
@@ -179,7 +200,7 @@ export default function Dashboard({initial,initialAccess,initialNow}:{initial:Bo
     <button className="primary" onClick={()=>show({type:'form',day})}><Plus/>Добавить занятие</button>
     <button className="outline" onClick={()=>show({type:'manage'})}><UsersRound/>Группы</button>
     {demo&&<button className="outline" onClick={()=>show({type:'clear'})}><Trash2/>Убрать демоданные</button>}
-    <button className="textbtn exit" onClick={()=>navigate('home')}><LogOut/>Выйти из панели</button>
+    <button className="textbtn exit" disabled={busy} onClick={()=>void signOut()}><LogOut/>Выйти из панели</button>
    </div>}
    {scope!=='groupId'&&<div className="applied"><DirectoryIcon section={scope}/><div><span>{scope==='teacher'?'Преподаватель':'Аудитория'}</span><h2>{scope==='room'?rooms(filter.value):filter.value}</h2></div><button aria-label="Вернуться к расписанию группы" className="iconbtn" onClick={()=>selectGroup(group.id)}><X size={20}/></button></div>}
    <div className="grid week">
@@ -207,9 +228,13 @@ export default function Dashboard({initial,initialAccess,initialNow}:{initial:Bo
  {modal&&<Dialog key={modal.type} title={modal.type==='form'&&modal.item?'Изменить занятие':modal.type==='group'&&modal.group?'Изменить группу':modalTitles[modal.type]} close={()=>show(null)} error={error} busy={busy} wide={modal.type==='form'}>
   {modal.type==='login'&&<div className="auth">
    <div className="authLogo"><ShieldCheck size={32}/></div>
-   {access==='owner'?<><h3>Аккаунт владельца подтверждён</h3><p>В панели можно управлять группами, добавлять занятия и менять расписание.</p><button className="primary full" onClick={()=>navigate('admin')}><LogIn size={18}/>Войти в панель</button></>:access==='viewer'?<><h3>Нет доступа к редактированию</h3><p>Управление расписанием доступно владельцу сайта.</p><a className="primary full" href="/signout-with-chatgpt?return_to=%2F" target="_top">Сменить аккаунт</a></>:<><h3>Войдите в аккаунт владельца</h3><p>Для управления расписанием подтвердите свой аккаунт ChatGPT.</p><a className="primary full" target="_top" href="/signin-with-chatgpt?return_to=%2F%3Fadmin%3D1">Войти через ChatGPT</a></>}
+   <form className="form" style={{textAlign:'left'}} onSubmit={e=>{e.preventDefault();const data=new FormData(e.currentTarget);void signIn(String(data.get('username')),String(data.get('password')))}} >
+    <label>Логин<input name="username" required autoComplete="username" placeholder="Логин" maxLength={128}/></label>
+    <label>Пароль<input name="password" type="password" required autoComplete="current-password" placeholder="Пароль" maxLength={256}/></label>
+    <button className="primary full" disabled={busy}><LogIn size={18}/>{busy?'Вход…':'Войти'}</button>
+   </form>
   </div>}
-  {modal.type==='demo'&&<><p>В расписании есть примеры занятий. Даты, время, преподаватели и аудитории в примерах условные.</p><a className="textbtn" href="https://rasp.imsit.ru/" target="_blank" rel="noopener noreferrer"><Globe size={18}/>Официальное расписание ИМСИТ</a>
+  {modal.type==='demo'&&<><p>Расписание 26-ПИ-01 на 7–18 декабря 2026 года перенесено с предоставленных расписаний. Данные других групп демонстрационные; сверяйте их с расписанием академии.</p><a className="textbtn" href="https://rasp.imsit.ru/" target="_blank" rel="noopener noreferrer"><Globe size={18}/>Официальное расписание ИМСИТ</a>
   {access==='owner'&&<button className="outline full apart" onClick={()=>{navigate('admin');show({type:'clear'})}}>Убрать демоданные</button>}</>}
   {modal.type==='news'&&<div className="feed">{board.changes.map(c=><div key={c.version}><strong>{c.title}</strong><p>{c.message}</p><small>{pretty(c.at.slice(0,10))}, {c.at.slice(11,16)} МСК</small></div>)}
    {demo&&<div><strong>Демонстрационное расписание</strong><p>Для знакомства с сайтом добавлены примеры занятий. Сверяйте время пар с расписанием академии.</p><button className="textbtn" onClick={()=>show({type:'demo'})}>Подробнее</button></div>}

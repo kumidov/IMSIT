@@ -36,7 +36,7 @@ export function LessonForm({item,board,day,groupId,save,busy,show}:{item?:Lesson
  const [count,setCount]=useState(1)
  const [start,setStart]=useState(item?.start||slots.find(pair=>!board.lessons.some(l=>l.groupId===group&&l.day===date&&l.start<pair[1]&&l.end>pair[0]))?.[0]||slots[0][0])
  const [end,setEnd]=useState(item?.end||slots.find(pair=>pair[0]===start)![1])
- const values=(key:'teacher'|'room'|'subject')=>[...new Set(board.lessons.map(l=>l[key]))].sort((a,b)=>a.localeCompare(b,'ru'))
+ const values=(key:'teacher'|'room'|'subject')=>[...new Set(board.lessons.map(l=>l[key]).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ru'))
  return <form className="form" onSubmit={e=>{
   e.preventDefault()
   const data=new FormData(e.currentTarget)
@@ -47,7 +47,7 @@ export function LessonForm({item,board,day,groupId,save,busy,show}:{item?:Lesson
  <label>Предмет<input required maxLength={120} list="subjects" name="subject" defaultValue={item?.subject} placeholder="Название дисциплины" autoComplete="off"/></label>
  <div className="two"><label>Вид занятия<Select name="kind" defaultValue={item?.kind}>{kinds.map(k=><option key={k}>{k}</option>)}</Select></label>
  <label>Аудитория<input required name="room" list="rooms" maxLength={60} defaultValue={item?.room} placeholder="Например, 304"/></label></div>
- <label>Преподаватель<input required maxLength={100} list="teachers" name="teacher" defaultValue={item?.teacher} placeholder="Фамилия И. О."/></label>
+ <label>Преподаватель<input maxLength={100} list="teachers" name="teacher" defaultValue={item?.teacher} placeholder="Фамилия И. О. (если известна)"/></label>
  {(['subject','room','teacher'] as const).map(key=><datalist key={key} id={key+'s'}>{values(key).map(v=><option key={v} value={v}/>)}</datalist>)}
  <div className="times">
  <label>Пара<Select value={slots.findIndex(s=>s[0]===start&&s[1]===end)} onChange={e=>{const s=slots[+e.target.value];if(s){setStart(s[0]);setEnd(s[1])}else{setStart('');setEnd('')}}}>
@@ -68,7 +68,7 @@ export function GroupForm({group,save,show,busy}:{group?:Group}&Actions){
 }
 export function Details({item:l,group}:{item:Lesson,group?:Group}){
  return <><div className="infoTitle"><SubjectIcon subject={l.subject}/><div><h3>{l.subject}</h3><Pill kind={l.kind}/></div></div>
- <div className="details"><div><CalendarDays/>{weekdays[weekday(l.day)]}, {pretty(l.day,true)}</div><div><Clock3/>{l.start} – {l.end}</div><div><UsersRound/>{group?.name}</div><div><UserRound/>{l.teacher}</div><div><MapPin/>{rooms(l.room)}</div></div>
+ <div className="details"><div><CalendarDays/>{weekdays[weekday(l.day)]}, {pretty(l.day,true)}</div><div><Clock3/>{l.start} – {l.end}</div><div><UsersRound/>{group?.name}</div><div><UserRound/>{l.teacher||'Не указан'}</div><div><MapPin/>{rooms(l.room)}</div></div>
  {l.note&&<p className="note">{l.note}</p>}
  {l.sample&&<p className="sampleText">Демонстрационное занятие</p>}</>
 }

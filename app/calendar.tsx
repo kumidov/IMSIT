@@ -1,6 +1,6 @@
 import {useState} from 'react'
 import {ChevronLeft, ChevronRight, CalendarDays, CalendarOff, Clock3, Coffee, MapPin, Pencil, UserRound, BookOpen, CodeXml, Sigma, Languages, Monitor, Dumbbell, Landmark, ChartNoAxesCombined, Database, UsersRound, GraduationCap, Scale} from 'lucide-react'
-import {type Lesson,type Group, weekRange, month, dayNum, pretty,monthStart,monday,weekday,plus,months,short,pairs,period,weekdays,rooms,minutes} from '../lib/schedule'
+import {type Lesson,type Group, weekRange, month, dayNum, pretty,monthStart,monday,weekday,plus,months,short,pairs,period,cycleWeek,weekdays,rooms,minutes} from '../lib/schedule'
 
 type DateProps={day:string,today:string,choose:(v:string)=>void,items:Lesson[]}
 export function Arrows({move,unit}:{move:(n:number)=>void,unit:string}){
@@ -39,7 +39,7 @@ export function WeekBars({day,items,choose}:DateProps){
 export function Hero({day,today,items}:{day:string,today:string,items:Lesson[]}){
  const p=period(day)
  return <section className="hero">
- <div className="semester"><CalendarDays size={17}/>{p.week}-я учебная неделя <b/> {p.semester} семестр</div>
+ <div className="semester"><CalendarDays size={17}/>Неделя {cycleWeek(day)} <b/> {p.week}-я учебная неделя <b/> {p.semester} семестр</div>
  <div className="dateTitle">{weekdays[weekday(day)]}, {pretty(day)}{day.slice(0,4)!==today.slice(0,4)?' '+day.slice(0,4):''}</div>
  <div className="heroStats"><BookOpen/>{items.length?pairs(items.length):'Нет занятий'}{items.length>0&&<><i/><Clock3/>{items[0].start} – {items[items.length-1].end}</>}</div>
  </section>
@@ -70,7 +70,7 @@ export function Agenda({items,open,now,selected,groups,edit,emptyText}:{items:Le
    <span className="lessonInfo">
     <strong>{l.subject}</strong>
     <span className="subline">
-    {selected==='teacher'?<span><UsersRound/>{groups.find(g=>g.id===l.groupId)?.name}</span>:<span><UserRound/>{l.teacher}</span>}
+    {selected==='teacher'?<span><UsersRound/>{groups.find(g=>g.id===l.groupId)?.name}</span>:<span><UserRound/>{l.teacher||'Не указан'}</span>}
     {selected==='room'?<span><UsersRound/>{groups.find(g=>g.id===l.groupId)?.name}</span>:<span><MapPin/>{rooms(l.room)}</span>}
     </span>
     {live&&<small>Идёт сейчас</small>}
@@ -80,7 +80,7 @@ export function Agenda({items,open,now,selected,groups,edit,emptyText}:{items:Le
  })}</div>
 }
 export function WeekNav({day,today,choose}:Omit<DateProps,'items'>){
- return <div className="weeknav"><strong>{weekRange(day)}</strong><div><button className="outline small" onClick={()=>choose(today)}>Сегодня</button><Arrows unit="неделю" move={n=>choose(plus(day,n*7))}/></div></div>
+ return <div className="weeknav"><strong>{weekRange(day)} · Неделя {cycleWeek(day)}</strong><div><button className="outline small" onClick={()=>choose(today)}>Сегодня</button><Arrows unit="неделю" move={n=>choose(plus(day,n*7))}/></div></div>
 }
 export function DirectoryIcon({section}:{section:string}){
  const Icon=section==='teacher'?GraduationCap:section==='room'?MapPin:UsersRound
