@@ -146,7 +146,7 @@ export default function Dashboard({initial,initialAccess,initialNow}:{initial:Bo
   <div className="brandline"><button className="logo" onClick={()=>{choose(today);navigate('home')}}><img src="/favicon.svg" width="43" height="40" alt=""/>ИМСИТ</button><button className="mobile iconbtn" aria-label="Закрыть меню" onClick={()=>setMenu(false)}><X/></button></div>
   <nav>{links.map(({key,label,Icon})=><button key={key} aria-current={key===section?'page':undefined} onClick={()=>navigate(key)}><Icon/>{label}</button>)}</nav>
   <div className="sideBottom">
-   <a className="external" target="_blank" rel="noopener noreferrer" href="https://imsit.ru/rasp/"><Globe/>Сайт академии</a>
+   <a className="external" target="_blank" rel="noopener noreferrer" href="https://rasp.imsit.ru/"><Globe/>Сайт академии</a>
    <button className="theme" role="switch" aria-checked={dark} onClick={()=>{store('dark',dark?'off':'on');setDark(!dark)}}><Moon/>Тёмная тема<span className="toggle"><i/></span></button>
    <div className="sideDivider"/>
    <button className={'adminbtn'+(admin?' active':'')} onClick={()=>{if(admin)navigate('home');else show({type:'login'})}}>{admin?<LogOut/>:<ShieldCheck/>}{admin?'Выйти из панели':'Администратор'}</button>
@@ -209,7 +209,7 @@ export default function Dashboard({initial,initialAccess,initialNow}:{initial:Bo
    <div className="authLogo"><ShieldCheck size={32}/></div>
    {access==='owner'?<><h3>Аккаунт владельца подтверждён</h3><p>В панели можно управлять группами, добавлять занятия и менять расписание.</p><button className="primary full" onClick={()=>navigate('admin')}><LogIn size={18}/>Войти в панель</button></>:access==='viewer'?<><h3>Нет доступа к редактированию</h3><p>Управление расписанием доступно владельцу сайта.</p><a className="primary full" href="/signout-with-chatgpt?return_to=%2F" target="_top">Сменить аккаунт</a></>:<><h3>Войдите в аккаунт владельца</h3><p>Для управления расписанием подтвердите свой аккаунт ChatGPT.</p><a className="primary full" target="_top" href="/signin-with-chatgpt?return_to=%2F%3Fadmin%3D1">Войти через ChatGPT</a></>}
   </div>}
-  {modal.type==='demo'&&<><p>В расписании есть примеры занятий. Даты, время, преподаватели и аудитории в примерах условные.</p><a className="textbtn" href="https://imsit.ru/rasp/" target="_blank" rel="noopener noreferrer"><Globe size={18}/>Официальное расписание ИМСИТ</a>
+  {modal.type==='demo'&&<><p>В расписании есть примеры занятий. Даты, время, преподаватели и аудитории в примерах условные.</p><a className="textbtn" href="https://rasp.imsit.ru/" target="_blank" rel="noopener noreferrer"><Globe size={18}/>Официальное расписание ИМСИТ</a>
   {access==='owner'&&<button className="outline full apart" onClick={()=>{navigate('admin');show({type:'clear'})}}>Убрать демоданные</button>}</>}
   {modal.type==='news'&&<div className="feed">{board.changes.map(c=><div key={c.version}><strong>{c.title}</strong><p>{c.message}</p><small>{pretty(c.at.slice(0,10))}, {c.at.slice(11,16)} МСК</small></div>)}
    {demo&&<div><strong>Демонстрационное расписание</strong><p>Для знакомства с сайтом добавлены примеры занятий. Сверяйте время пар с расписанием академии.</p><button className="textbtn" onClick={()=>show({type:'demo'})}>Подробнее</button></div>}
