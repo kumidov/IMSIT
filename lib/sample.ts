@@ -1,4 +1,4 @@
-import {type Board,type Lesson, monday,plus,slots} from './schedule'
+import {type Board,type Lesson,cycleWeek,weekday,monday,plus,slots} from './schedule'
 
 type Entry = readonly [subject:string, teacher:string, kind:string, room:string]
 const lecture="Лекция",practice="Практика"
@@ -32,16 +32,21 @@ const actualPlan:Entry[][][]=[
  ]
 ]
 
-// Two confirmed weeks: December 7–11 (week 1), December 14–18 (week 2).
-// No unconfirmed future dates or teachers are generated for this group.
-export function confirmedLessons():Lesson[]{
- return actualPlan.flatMap((week,w)=>week.flatMap((list,d)=>{
-  const day=plus("2026-12-07",w*7+d)
-  return list.map(([subject,teacher,kind,room],i)=>{
+// Extend the supplied December week 1 and week 2 templates across November and December.
+// The provided dates remain unchanged; all other weekdays are planned by alternation.
+export function plannedLessons():Lesson[]{
+ const result:Lesson[]=[]
+ for(let day="2026-11-01";day<="2026-12-31";day=plus(day,1)){
+  const d=weekday(day)
+  if(d>=5)continue
+  const list=actualPlan[cycleWeek(day)-1][d]
+  const note=day>="2026-12-07"&&day<="2026-12-18"?"":"По шаблону учебной недели; возможны изменения расписания."
+  list.forEach(([subject,teacher,kind,room],i)=>{
    const [start,end]=slots[i]
-   return {id:"pi-"+day+"-"+i,day,start,end,teacher,room,kind,subject,note:"",groupId:"pi",sample:false}
+   result.push({id:"pi-"+day+"-"+i,day,start,end,teacher,room,kind,subject,note,groupId:"pi",sample:false})
   })
- }))
+ }
+ return result
 }
 
 // A preview exists only until the first edit. Thereafter the timetable is read from D1.
@@ -70,7 +75,7 @@ export function example(anchor:string):Board{
   [[4,3,9],[9,0,5,2],[6,3,9],[0,9,2,5],[3,7,0],[4,6]],
   [[7,11,8,4],[8,7,10],[11,2,4,8],[7,10,11],[8,11,2],[10,7]]
  ]
- const lessons:Lesson[]=confirmedLessons()
+ const lessons:Lesson[]=plannedLessons()
  groups.forEach((g,gi)=>{if(g.id==="pi")return;plan[gi].forEach((list,d)=>{
    for(let week=-1;week<=1;week++){
     const day=plus(monday(anchor),week*7+d)

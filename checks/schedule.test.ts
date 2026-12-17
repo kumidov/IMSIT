@@ -1,23 +1,31 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {example,confirmedLessons} from '../lib/sample'
+import {example,plannedLessons} from '../lib/sample'
 import {applyEdit,requestSchema,type Edit} from '../lib/editor'
-import {hasDemo,plus,cycleWeek} from '../lib/schedule'
+import {hasDemo,plus,cycleWeek,weekday} from '../lib/schedule'
 
 const base=example("2026-12-14")
 const clear=applyEdit(base,{action:'clearDemo'})
 const first:Edit={action:"lesson",day:"2026-12-14",groupId:"pi",subject:"Тест",teacher:"Иванов А. Б.",room:"123",start:"15:00",end:"16:30",kind:"Лекция",note:""}
-test("Confirmed schedule contains exactly two weeks and all 40 lessons",()=>{
- const lessons=confirmedLessons()
- assert.equal(lessons.length,40)
- assert.equal(lessons.filter(l=>cycleWeek(l.day)===1).length,20)
- assert.equal(lessons.filter(l=>cycleWeek(l.day)===2).length,20)
- assert.deepEqual([...new Set(lessons.map(l=>l.day))],["2026-12-07","2026-12-08","2026-12-09","2026-12-10","2026-12-11","2026-12-14","2026-12-15","2026-12-16","2026-12-17","2026-12-18"])
+test("November and December follow the two supplied schedules, with four classes per weekday",()=>{
+ const lessons=plannedLessons()
+ assert.equal(lessons.length,176)
+ assert.equal(lessons.filter(l=>l.day.startsWith("2026-11")).length,84)
+ assert.equal(lessons.filter(l=>l.day.startsWith("2026-12")).length,92)
+ assert.equal(lessons.filter(l=>cycleWeek(l.day)===1).length,80)
+ assert.equal(lessons.filter(l=>cycleWeek(l.day)===2).length,96)
+ for(let date="2026-11-01";date<="2026-12-31";date=plus(date,1)){
+  assert.equal(lessons.filter(l=>l.day===date).length,weekday(date)<5?4:0,date)
+ }
+ assert.equal(lessons.filter(l=>!l.note).length,40)
  assert.equal(lessons.find(l=>l.day==="2026-12-08"&&l.start==="11:30")?.room,"1-107")
  assert.equal(lessons.find(l=>l.day==="2026-12-15"&&l.start==="11:30")?.room,"1-110")
  assert.equal(lessons.find(l=>l.day==="2026-12-16"&&l.start==="08:00")?.teacher,"Капустин С.А.")
  assert.equal(lessons.find(l=>l.day==="2026-12-17"&&l.start==="13:10")?.subject,"Иностранный язык")
- assert.equal(lessons.filter(l=>!l.teacher).length,7)
+ assert.equal(lessons.filter(l=>!l.teacher).length,30)
+ assert.equal(lessons.find(l=>l.day==="2026-11-03"&&l.start==="08:00")?.room,"1-206")
+ assert.equal(lessons.find(l=>l.day==="2026-11-10"&&l.start==="08:00")?.room,"1-210")
+ assert.equal(lessons.find(l=>l.day==="2026-12-30"&&l.start==="08:00")?.subject,"Вычислительные системы, сети и телекоммуникации")
  assert.ok(lessons.every(l=>!l.sample&&l.groupId==="pi"))
 })
 test("No instructor, group or room conflicts in initial data",()=>{
@@ -30,8 +38,8 @@ test("Demo cleanup keeps added and edited rows and their groups",()=>{
  const a=applyEdit(base,{...first,groupId:'is'})
  const b=applyEdit(a,{...first,id:base.lessons.find(l=>l.sample)!.id,start:"17:00",end:"18:00"})
  const c=applyEdit(b,{action:'clearDemo'})
- assert.equal(hasDemo(c),false);assert.equal(c.groups.length,2);assert.equal(c.lessons.length,42)
- assert.equal(clear.groups[0].name,"26-ПИ-01");assert.equal(clear.lessons.length,40)
+ assert.equal(hasDemo(c),false);assert.equal(c.groups.length,2);assert.equal(c.lessons.length,178)
+ assert.equal(clear.groups[0].name,"26-ПИ-01");assert.equal(clear.lessons.length,176)
 })
 test("Invalid inputs fail validation",()=>{
  for(const extra of [{day:"2026-02-29"},{start:'28:61'},{teacher:"а".repeat(101)},{repeats:30},{subject:'a'.repeat(121)}])
@@ -41,7 +49,7 @@ test("Invalid inputs fail validation",()=>{
 test("A conflict late in a series leaves the existing timetable untouched",()=>{
  const event=applyEdit(clear,{...first,day:plus(first.day,21)})
  assert.throws(()=>applyEdit(event,{...first,repeats:6}),/У группы/)
- assert.equal(event.lessons.length,41)
+ assert.equal(event.lessons.length,177)
 })
 test("Room and instructor checks are independent of group; adjoining times are allowed",()=>{
  const event=applyEdit(base,first)

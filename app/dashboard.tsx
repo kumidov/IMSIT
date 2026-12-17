@@ -234,7 +234,7 @@ export default function Dashboard({initial,initialAccess,initialNow}:{initial:Bo
     <button className="primary full" disabled={busy}><LogIn size={18}/>{busy?'Вход…':'Войти'}</button>
    </form>
   </div>}
-  {modal.type==='demo'&&<><p>Расписание 26-ПИ-01 на 7–18 декабря 2026 года перенесено с предоставленных расписаний. Данные других групп демонстрационные; сверяйте их с расписанием академии.</p><a className="textbtn" href="https://rasp.imsit.ru/" target="_blank" rel="noopener noreferrer"><Globe size={18}/>Официальное расписание ИМСИТ</a>
+  {modal.type==='demo'&&<><p>Расписание 26-ПИ-01 на ноябрь и декабрь 2026 года составлено по двум чередующимся неделям. Возможные переносы и праздничные дни не учтены. Данные других групп демонстрационные; сверяйте их с расписанием академии.</p><a className="textbtn" href="https://rasp.imsit.ru/" target="_blank" rel="noopener noreferrer"><Globe size={18}/>Официальное расписание ИМСИТ</a>
   {access==='owner'&&<button className="outline full apart" onClick={()=>{navigate('admin');show({type:'clear'})}}>Убрать демоданные</button>}</>}
   {modal.type==='news'&&<div className="feed">{board.changes.map(c=><div key={c.version}><strong>{c.title}</strong><p>{c.message}</p><small>{pretty(c.at.slice(0,10))}, {c.at.slice(11,16)} МСК</small></div>)}
    {demo&&<div><strong>Демонстрационное расписание</strong><p>Для знакомства с сайтом добавлены примеры занятий. Сверяйте время пар с расписанием академии.</p><button className="textbtn" onClick={()=>show({type:'demo'})}>Подробнее</button></div>}
